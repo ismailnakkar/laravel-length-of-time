@@ -1,0 +1,54 @@
+{
+    "name": "ismailnakkar/laravel-length-of-time",
+    "description": "A length of time a person reads, in Carbon's words in their language: two units, days at most, a life never said longer, a wait never said shorter.",
+    "keywords": [
+        "laravel",
+        "carbon",
+        "duration",
+        "localization",
+        "translation"
+    ],
+    "homepage": "https://github.com/ismailnakkar/laravel-length-of-time",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ismail Nakkar",
+            "email": "juge.steam@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/ismailnakkar/laravel-length-of-time/issues"
+    },
+    "require": {
+        "php": "^8.4",
+        "nesbot/carbon": "^3.11"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.27",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.5.8 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "LengthOfTime\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "LengthOfTime\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "lint": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse",
+        "check": [
+            "@lint --test",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
