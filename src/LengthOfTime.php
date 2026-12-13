@@ -39,7 +39,8 @@ final class LengthOfTime
     private function __construct() {}
 
     /**
-     * A life (expires in, valid for): the units after the two largest cut off, so it is never said longer than it is.
+     * A life (expires in, valid for): its largest unit and the one after it, the rest cut off, so it is never said
+     * longer than it is.
      *
      * @param  string|null  $locale  Carbon's current locale when null (in Laravel, the app's).
      *
@@ -51,7 +52,8 @@ final class LengthOfTime
     }
 
     /**
-     * A wait (try again in, resend in): rounded up at its second unit, so it is never said shorter than it is.
+     * A wait (try again in, resend in): rounded up at the unit after its largest, so it is never said shorter than it
+     * is.
      *
      * @param  string|null  $locale  Carbon's current locale when null (in Laravel, the app's).
      *
@@ -60,7 +62,7 @@ final class LengthOfTime
     public static function wait(CarbonInterval $length, ?string $locale = null): string
     {
         $seconds = self::seconds($length, RoundingMode::PositiveInfinity);
-        $units = array_keys(array_filter(self::fixedUnits($seconds)));
+        $units = array_keys(self::largest(self::fixedUnits($seconds)));
 
         // Rounding up at the second unit can carry into a larger one, but only onto its boundary: never a third unit.
         if (isset($units[self::PARTS - 1])) {
@@ -73,8 +75,8 @@ final class LengthOfTime
 
     /**
      * The time left until a date, from now or from $from: the calendar difference (Carbon's, in UTC, so a day is always
-     * 24 hours), its units after the two largest cut off, so it is never said longer than is left. A date already
-     * reached is "0 seconds".
+     * 24 hours), its largest unit and the one after it, the rest cut off, so it is never said longer than is left. A
+     * date already reached is "0 seconds".
      *
      * @param  string|null  $locale  Carbon's current locale when null (in Laravel, the app's).
      */
@@ -129,14 +131,23 @@ final class LengthOfTime
     }
 
     /**
-     * The two largest units that are not zero; the rest cut off.
+     * The largest unit that is not zero and the one right after it, even when that one is zero ("2 hours", never
+     * "2 hours and 30 seconds"); the rest cut off. None at all when every count is zero.
      *
      * @param  array<string, int>  $counts  Largest unit first.
      * @return array<string, int>
      */
     private static function largest(array $counts): array
     {
-        return array_slice(array_filter($counts), 0, self::PARTS, true);
+        foreach ($counts as $unit => $count) {
+            if ($count !== 0) {
+                break;
+            }
+
+            unset($counts[$unit]);
+        }
+
+        return array_slice($counts, 0, self::PARTS, true);
     }
 
     /**

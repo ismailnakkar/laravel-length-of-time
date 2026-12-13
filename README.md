@@ -38,6 +38,9 @@ composer require ismailnakkar/laravel-length-of-time
 | 400 days        | 400 days                  | 400 days                  |
 | 0, or negative  | 0 seconds                 | 0 seconds                 |
 
+- **Two units side by side.** The second unit is the one right after the largest, even when it is zero: 7,230 seconds
+  (2 hours and 30 seconds) is "2 hours" as a life and "2 hours and 1 minute" as a wait, never "2 hours and 30 seconds";
+  1 month, 0 days and 5 hours left is "1 month".
 - **Days at most.** `life()` and `wait()` say a length in days, hours, minutes and seconds, so it stays exact: "20 days",
   never "2 weeks and 6 days"; "30 days", never Carbon's 4-week "1 month and 2 days"; "400 days", never a year. The
   interval may be built in any fixed units (`CarbonInterval::weeks(3)` is "21 days", `hours(30)->minutes(90)` is read
@@ -72,7 +75,14 @@ one's own. A point in time is a date formatter's, "ago" `diffForHumans()`'s, a c
 
 ## Upgrading
 
-Nothing yet: 1.0 is the first release.
+### From 1.0
+
+Nothing to change. 1.0.1 makes the second unit the one right after the largest, as this README always said, where
+1.0.0 skipped a zero unit and said a smaller one. Only a length whose unit after the largest is zero, with something
+below it, reads differently: 7,230 seconds was "2 hours and 30 seconds" as a life and a wait, and is now "2 hours" and
+"2 hours and 1 minute"; 3,601 seconds was "1 hour and 1 second", now "1 hour" and "1 hour and 1 minute"; `until()` with
+1 month, 0 days and 5 hours left was "1 month and 5 hours", now "1 month". Every output in [the rule](#the-rule)'s
+table reads as before. Update a test that pins one of the changed words, and require `^1.0.1` where yours rely on it.
 
 ## Licence
 

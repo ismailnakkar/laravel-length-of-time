@@ -38,12 +38,15 @@ final class LengthOfTimeTest extends TestCase
             90         => [['1 minute and 30 seconds', '1 minute and 30 seconds'], ['1 minute et 30 secondes', '1 minute et 30 secondes'], ['1 minuto y 30 segundos', '1 minuto y 30 segundos'], ['دقيقة و 30 ثانية', 'دقيقة و 30 ثانية']],
             300        => [['5 minutes', '5 minutes'], ['5 minutes', '5 minutes'], ['5 minutos', '5 minutos'], ['5 دقائق', '5 دقائق']],
             3_600      => [['1 hour', '1 hour'], ['1 heure', '1 heure'], ['1 hora', '1 hora'], ['ساعة', 'ساعة']],
+            3_601      => [['1 hour', '1 hour and 1 minute'], ['1 heure', '1 heure et 1 minute'], ['1 hora', '1 hora y 1 minuto'], ['ساعة', 'ساعة و دقيقة']],
             5_400      => [['1 hour and 30 minutes', '1 hour and 30 minutes'], ['1 heure et 30 minutes', '1 heure et 30 minutes'], ['1 hora y 30 minutos', '1 hora y 30 minutos'], ['ساعة و 30 دقيقة', 'ساعة و 30 دقيقة']],
             3_661      => [['1 hour and 1 minute', '1 hour and 2 minutes'], ['1 heure et 1 minute', '1 heure et 2 minutes'], ['1 hora y 1 minuto', '1 hora y 2 minutos'], ['ساعة و دقيقة', 'ساعة و دقيقتين']],
+            7_230      => [['2 hours', '2 hours and 1 minute'], ['2 heures', '2 heures et 1 minute'], ['2 horas', '2 horas y 1 minuto'], ['ساعتين', 'ساعتين و دقيقة']],
             11_400     => [['3 hours and 10 minutes', '3 hours and 10 minutes'], ['3 heures et 10 minutes', '3 heures et 10 minutes'], ['3 horas y 10 minutos', '3 horas y 10 minutos'], ['3 ساعات و 10 دقائق', '3 ساعات و 10 دقائق']],
             36_000     => [['10 hours', '10 hours'], ['10 heures', '10 heures'], ['10 horas', '10 horas'], ['10 ساعات', '10 ساعات']],
             86_399     => [['23 hours and 59 minutes', '1 day'], ['23 heures et 59 minutes', '1 jour'], ['23 horas y 59 minutos', '1 día'], ['23 ساعة و 59 دقيقة', 'يوم']],
             86_400     => [['1 day', '1 day'], ['1 jour', '1 jour'], ['1 día', '1 día'], ['يوم', 'يوم']],
+            86_460     => [['1 day', '1 day and 1 hour'], ['1 jour', '1 jour et 1 heure'], ['1 día', '1 día y 1 hora'], ['يوم', 'يوم و ساعة']],
             93_600     => [['1 day and 2 hours', '1 day and 2 hours'], ['1 jour et 2 heures', '1 jour et 2 heures'], ['1 día y 2 horas', '1 día y 2 horas'], ['يوم و ساعتين', 'يوم و ساعتين']],
             172_800    => [['2 days', '2 days'], ['2 jours', '2 jours'], ['2 días', '2 días'], ['يومين', 'يومين']],
             259_200    => [['3 days', '3 days'], ['3 jours', '3 jours'], ['3 días', '3 días'], ['3 أيام', '3 أيام']],
@@ -66,18 +69,15 @@ final class LengthOfTimeTest extends TestCase
         $this->assertSame($wait, LengthOfTime::wait(CarbonInterval::seconds($seconds), $locale));
     }
 
-    public function test_a_life_is_never_said_longer_and_a_wait_never_shorter_in_two_units_at_most(): void
+    public function test_a_life_is_never_said_longer_and_a_wait_never_shorter_in_two_units_side_by_side_at_most(): void
     {
-        // Every 7 s up to a little over two days, a spread up to 400 days, then the edges of each unit.
-        $lengths = [...range(0, 180_000, 7), ...range(0, 34_560_000, 9_973), 59, 3_599, 3_661, 86_399, 172_799, 90_061];
+        // Every 7 s up to a little over two days, a spread up to 400 days, then the edges of each unit and lengths
+        // whose unit after the largest is zero.
+        $lengths = [...range(0, 180_000, 7), ...range(0, 34_560_000, 9_973), 59, 3_599, 3_601, 3_661, 7_230, 86_399, 86_401, 86_460, 172_799, 90_061];
 
         foreach ($lengths as $seconds) {
-            [$life, $lifeParts] = $this->said(LengthOfTime::life(CarbonInterval::seconds($seconds)));
-            [$wait, $waitParts] = $this->said(LengthOfTime::wait(CarbonInterval::seconds($seconds)));
-
-            $this->assertLessThanOrEqual($seconds, $life, "life of {$seconds} s");
-            $this->assertGreaterThanOrEqual($seconds, $wait, "wait of {$seconds} s");
-            $this->assertLessThanOrEqual(2, max($lifeParts, $waitParts), "{$seconds} s");
+            $this->assertLessThanOrEqual($seconds, $this->said(LengthOfTime::life(CarbonInterval::seconds($seconds))), "life of {$seconds} s");
+            $this->assertGreaterThanOrEqual($seconds, $this->said(LengthOfTime::wait(CarbonInterval::seconds($seconds))), "wait of {$seconds} s");
         }
     }
 
@@ -160,6 +160,7 @@ final class LengthOfTimeTest extends TestCase
         yield 'a calendar month and a day' => ['2027-02-01', '2027-03-02', '1 month and 1 day', '1 mois et 1 jour', '1 mes y 1 día', 'شهر و يوم'];
         yield 'a month and some days' => ['2027-01-15', '2027-03-01', '1 month and 14 days', '1 mois et 14 jours', '1 mes y 14 días', 'شهر و 14 يوم'];
         yield 'two months' => ['2027-01-15', '2027-03-15', '2 months', '2 mois', '2 meses', 'شهرين'];
+        yield 'a month, no days, the hours cut off' => ['2027-01-15', '2027-02-15 05:00', '1 month', '1 mois', '1 mes', 'شهر'];
         yield 'days and hours' => ['2027-01-31', '2027-03-01 12:30', '29 days and 12 hours', '29 jours et 12 heures', '29 días y 12 horas', '29 يوم و 12 ساعة'];
         yield 'a year and a month, the days cut off' => ['2027-01-31', '2028-03-06', '1 year and 1 month', '1 an et 1 mois', '1 año y 1 mes', 'سنة و شهر'];
         yield 'under a second' => ['2027-01-31', '2027-01-31 00:00:00.5', '0 seconds', '0 seconde', '0 segundos', '0 ثانية'];
@@ -252,17 +253,18 @@ final class LengthOfTimeTest extends TestCase
         $this->assertSame('1日、1時間', LengthOfTime::life(CarbonInterval::days(1)->hours(1)));
     }
 
-    /**
-     * An English length read back: its seconds and how many units it was said in.
-     *
-     * @return array{int, int}
-     */
-    private function said(string $length): array
+    /** An English length read back in seconds, once it is seen said in two units side by side at most. */
+    private function said(string $length): int
     {
         $this->assertSame(1, preg_match('/^(\d+) (day|hour|minute|second)s?(?: and (\d+) (day|hour|minute|second)s?)?$/', $length, $match), $length);
         $size = ['day' => 86_400, 'hour' => 3_600, 'minute' => 60, 'second' => 1];
         $parts = array_chunk(array_slice($match, 1), 2);
 
-        return [array_sum(array_map(fn (array $part): int => (int)$part[0] * $size[$part[1]], $parts)), count($parts)];
+        // The second unit, if any, is the one right after the first: never "2 hours and 30 seconds".
+        $units = array_column($parts, 1);
+        $order = array_keys($size);
+        $this->assertSame(array_slice($order, (int)array_search($units[0], $order, true), count($units)), $units, $length);
+
+        return array_sum(array_map(fn (array $part): int => (int)$part[0] * $size[$part[1]], $parts));
     }
 }
